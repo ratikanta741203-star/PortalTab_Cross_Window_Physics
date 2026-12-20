@@ -1,0 +1,281 @@
+/* ==========================================================================
+   PortalTab — style.css
+   Part 01: design tokens.  Part 02 (this file): professional futuristic UI —
+   top navigation, central workspace, portal indicators, right info panel,
+   bottom control bar, glassmorphism + green glow, responsive layout.
+   Physics/canvas behaviour is NOT in CSS; components below are visual only
+   until their parts wire them up (controls stay disabled until then).
+   ========================================================================== */
+
+/* ---------- Design tokens ---------- */
+:root {
+  --background:      #080D0A;
+  --background-alt:  #101913;
+  --panel:           #15221A;
+  --panel-glass:     rgba(21, 34, 26, 0.72);   /* translucent panel for glass effect */
+  --white:           #FFFFFF;
+  --primary-green:   #39FF88;
+  --secondary-green: #18B765;
+  --text:            #E8F5EC;
+  --muted:           #8B9B90;
+  --warning:         #FFB84D;
+  --error:           #FF5555;
+  --border:          #223528;
+  --radius:          14px;
+  --glow:            0 0 14px rgba(57, 255, 136, 0.45);
+  --shadow:          0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text);
+  /* Layered radial glows over the base background (pure CSS, no images). */
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(24, 183, 101, 0.16), transparent 60%),
+    radial-gradient(800px 500px at 90% 110%, rgba(57, 255, 136, 0.08), transparent 60%),
+    var(--background);
+}
+
+h1, h2 { margin: 0; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.82em; }
+
+/* Shared glassmorphism panel treatment. */
+.glass {
+  background: var(--panel-glass);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Top navigation ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 10px 18px;
+  border-left: none; border-right: none; border-top: none;
+  z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo-mark {
+  width: 18px; height: 18px; flex: none;
+  border-radius: 50%;
+  background: var(--primary-green);
+  box-shadow: var(--glow), 0 0 32px rgba(57, 255, 136, 0.5);
+}
+.brand-text h1 { font-size: 1.35rem; letter-spacing: 0.02em; color: var(--white); }
+.tagline { margin: 1px 0 0; font-size: 0.75rem; color: var(--muted); }
+
+.project-status {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0;
+  font-size: 0.72rem; letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.status-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--muted); }
+.status-dot.is-pending { background: var(--warning); box-shadow: 0 0 10px rgba(255, 184, 77, 0.7); }
+.status-dot.is-off { background: var(--muted); }
+.status-dot.is-on { background: var(--primary-green); box-shadow: var(--glow); }
+
+.topbar-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(8, 13, 10, 0.55);
+  font-size: 0.72rem; letter-spacing: 0.12em;
+}
+.window-id { color: var(--muted); font-size: 0.85rem; }
+.window-id code { color: var(--text); }
+
+/* ---------- Layout: workspace + info panel ---------- */
+.layout {
+  flex: 1;
+  display: flex;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+}
+.workspace { flex: 1; min-width: 0; display: flex; }
+
+/* ---------- Central simulation workspace ---------- */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(rgba(21, 34, 26, 0.35), rgba(8, 13, 10, 0.65)),
+    var(--background-alt);
+  box-shadow: var(--shadow), inset 0 0 60px rgba(24, 183, 101, 0.06);
+}
+/* Part 03: canvas fills the stage; JS sizes its backing store (see app.js). */
+#sim-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none; /* Part 07: pointer events own touch drags, no scrolling */
+}
+.stage-status-chip {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(21, 34, 26, 0.82);
+  color: var(--muted);
+  font-size: 0.8rem;
+  pointer-events: none;
+  z-index: 3;
+}
+/* Portal edge indicators (Part 12 states; smooth transitions Part 17). */
+.portal-indicator {
+  transition: color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+  position: absolute; top: 50%; transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  padding: 12px 4px;
+  font-size: 0.65rem; letter-spacing: 0.22em;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 2;
+}
+.portal-indicator--left { left: 8px; }
+.portal-indicator--right { right: 8px; }
+.portal-indicator.is-active {
+  color: var(--primary-green);
+  border-color: var(--primary-green);
+  box-shadow: var(--glow);
+}
+
+/* ---------- Right-side information panel ---------- */
+.info-panel {
+  width: 272px; flex: none;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radius);
+}
+.info-panel section { margin-bottom: 18px; }
+.info-panel h2 {
+  margin-bottom: 6px;
+  font-size: 0.72rem; letter-spacing: 0.18em;
+  color: var(--secondary-green);
+  text-transform: uppercase;
+}
+.info-panel dl { margin: 0; }
+.info-panel dl div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(34, 53, 40, 0.6);
+}
+.info-panel dt { color: var(--muted); }
+.info-panel dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.info-panel dd small { color: var(--muted); }
+
+
+/* ---------- Bottom physics control panel ---------- */
+.control-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 10px 18px;
+  border-left: none; border-right: none; border-bottom: none;
+  z-index: 10;
+}
+.btn {
+  font: inherit;
+  padding: 9px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+}
+.btn:hover:not(:disabled) { border-color: var(--secondary-green); box-shadow: var(--glow); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn--primary { background: var(--secondary-green); border-color: var(--primary-green); color: #04120A; font-weight: 700; }
+.btn--primary:hover:not(:disabled) { box-shadow: var(--glow); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.speed-control { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.speed-control input[type="range"] { accent-color: var(--primary-green); }
+.speed-control input[type="range"]:disabled { opacity: 0.42; }
+.speed-control output { min-width: 4ch; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.control-bar-note { margin: 0 0 0 auto; font-size: 0.8rem; color: var(--muted); }
+
+/* Part 08 control groups + toggles + debug panel */
+.control-group { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.control-group.toggles label {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(8, 13, 10, 0.4);
+  color: var(--text); font-size: 0.85rem; cursor: pointer;
+}
+.control-group.toggles input { accent-color: var(--primary-green); }
+.speed-control input[type="range"] { width: 110px; }
+
+.debug-panel {
+  padding: 10px 12px;
+  border: 1px solid var(--secondary-green);
+  border-radius: var(--radius);
+  background: rgba(8, 13, 10, 0.55);
+  box-shadow: var(--glow);
+}
+.debug-panel h2 { color: var(--primary-green); }
+
+/* Part 12 portal "searching" pulse + Part 09 debug message log */
+.portal-indicator.is-searching {
+  color: var(--primary-green);
+  border-color: var(--secondary-green);
+  animation: portal-pulse 1.2s ease-in-out infinite;
+}
+@keyframes portal-pulse {
+  0%, 100% { opacity: 0.45; box-shadow: none; }
+  50% { opacity: 1; box-shadow: 0 0 10px rgba(57, 255, 136, 0.35); }
+}
+.message-log {
+  margin: 0; padding-left: 16px;
+  max-height: 150px; overflow-y: auto;
+  color: var(--muted); font-size: 0.72rem;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.message-log .is-empty { list-style: none; margin-left: -16px; }
+
+/* ---------- Responsive: stack panel under workspace on narrow screens ---------- */
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .layout { flex-direction: column; }
+  .workspace { min-height: 46vh; }
+  .info-panel { width: auto; overflow: visible; }
+  .project-status { order: 3; width: 100%; }
+}
+@media (max-width: 560px) {
+  .tagline { display: none; }
+  .control-bar-note { margin-left: 0; width: 100%; }
+}

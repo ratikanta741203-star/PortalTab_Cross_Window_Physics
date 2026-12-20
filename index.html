@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PortalTab — One Ball. Two Windows. One Shared World. A cross-window physics sandbox in vanilla JavaScript." />
+  <title>PortalTab — Cross-Window Physics Sandbox</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ======================= Top navigation ======================= -->
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="logo-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1>PortalTab</h1>
+        <p class="tagline">One Ball. Two Windows. One Shared World.</p>
+      </div>
+    </div>
+
+    <p class="project-status" id="projectStatus">
+      <span class="status-dot is-pending" aria-hidden="true"></span>
+      UI READY · PHYSICS PENDING
+    </p>
+
+    <div class="topbar-meta">
+      <span class="badge badge--connection" id="connectionBadge"
+            title="Cross-window communication is not implemented until Part 09">
+        <span class="status-dot is-off" aria-hidden="true"></span>
+        <span id="connectionBadgeText">NOT STARTED</span>
+      </span>
+      <span class="window-id" title="Full ID shown on hover">
+        Window&nbsp;ID&nbsp;<code id="windowId">generating…</code>
+      </span>
+    </div>
+  </header>
+
+  <!-- ======================= Main workspace ======================= -->
+  <div class="layout">
+    <main class="workspace" aria-label="Simulation workspace">
+      <section class="stage" id="stage" aria-label="Physics workspace">
+        <!-- Part 03: full-size canvas; Part 04 draws the ball on it. -->
+        <canvas id="sim-canvas" aria-label="Ball simulation canvas"></canvas>
+
+        <!-- Portal indicators: visual only until Part 12 activates them. -->
+        <div class="portal-indicator portal-indicator--left is-inactive" id="portalLeft"
+             aria-hidden="true"><span>◀ PORTAL</span></div>
+        <div class="portal-indicator portal-indicator--right is-inactive" id="portalRight"
+             aria-hidden="true"><span>PORTAL ▶</span></div>
+
+        <p class="stage-status-chip" id="workspace-status">
+          Starting canvas…
+        </p>
+      </section>
+    </main>
+
+      <!-- ================= Right-side information panel ================= -->
+      <aside class="info-panel glass" aria-label="Window, peer and ball information">
+        <section>
+          <h2>This Window</h2>
+          <dl>
+            <div><dt>Window ID</dt><dd><code id="infoWindowId">—</code></dd></div>
+            <div><dt>Geometry</dt><dd id="infoMyBounds">—</dd></div>
+            <div><dt>Connection</dt><dd id="infoConnection">Starting…</dd></div>
+            <div><dt>Peers discovered</dt><dd id="infoPeerCount">0</dd></div>
+            <div><dt>Peer IDs</dt><dd id="infoPeerId">—</dd></div>
+            <div><dt>Peer geometry</dt><dd id="infoPeerBounds">—</dd></div>
+            <div><dt>Last heartbeat</dt><dd id="infoHeartbeatAge">—</dd></div>
+          </dl>
+        </section>
+
+        <section id="ballInfoSection">
+          <h2>Ball</h2>
+          <dl>
+            <div><dt>Coordinates</dt><dd id="infoBallCoords">— , —</dd></div>
+            <div><dt>Velocity</dt><dd id="infoBallVelocity">—</dd></div>
+            <div><dt>Direction</dt><dd id="infoBallDirection">—</dd></div>
+            <div><dt>Active balls</dt><dd id="infoBallCount">0 / 6</dd></div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Performance</h2>
+          <dl>
+            <div><dt>FPS</dt><dd id="infoFps">— <small>(Part 03+)</small></dd></div>
+            <div><dt>Physics state</dt><dd id="infoPhysicsState">Starting…</dd></div>
+          </dl>
+        </section>
+
+        <section id="debugPanel" class="debug-panel" hidden>
+          <h2>Debug</h2>
+          <dl>
+            <div><dt>Ball ID</dt><dd><code id="dbgBallId">—</code></dd></div>
+            <div><dt>Ball X / Y</dt><dd id="dbgPos">—</dd></div>
+            <div><dt>Velocity X / Y</dt><dd id="dbgVel">—</dd></div>
+            <div><dt>Speed</dt><dd id="dbgSpeed">—</dd></div>
+            <div><dt>FPS</dt><dd id="dbgFps">—</dd></div>
+            <div><dt>Frame time</dt><dd id="dbgFrameTime">—</dd></div>
+            <div><dt>Delta time</dt><dd id="dbgDt">—</dd></div>
+            <div><dt>Collision state</dt><dd id="dbgCollision">none</dd></div>
+            <div><dt>Simulation</dt><dd id="dbgSimState">—</dd></div>
+            <div><dt>Ball owner</dt><dd id="dbgOwner">—</dd></div>
+          </dl>
+          <h2 style="margin-top:10px">Message log</h2>
+          <ol id="messageLog" class="message-log" aria-label="Received BroadcastChannel messages">
+            <li class="is-empty">No messages received yet</li>
+          </ol>
+        </section>
+
+      </aside>
+  </div>
+
+  <!-- ======================= Bottom control panel ======================= -->
+  <footer class="control-bar glass" aria-label="Physics controls">
+    <div class="control-group">
+      <button type="button" class="btn btn--primary" id="launchBtn"
+              title="Launch with a default diagonal velocity (key: L)">▶ Launch Ball</button>
+      <button type="button" class="btn" id="resetBtn"
+              title="Respawn the primary ball in the centre (key: R)">↺ Reset Ball</button>
+      <button type="button" class="btn" id="spawnBallBtn"
+              title="Add another independently-owned ball, max 6 (key: B)">＋ Add Ball</button>
+      <button type="button" class="btn" id="pauseBtn" aria-pressed="false"
+              title="Pause / resume the simulation (key: Space)">⏸ Pause</button>
+    </div>
+
+    <div class="control-group">
+      <label class="speed-control">Speed
+        <input type="range" id="speedSlider" min="0.25" max="3" step="0.25" value="1" />
+        <output id="speedOutput" for="speedSlider">1.00×</output>
+      </label>
+      <label class="speed-control">Ball size
+        <input type="range" id="radiusSlider" min="6" max="32" step="1" value="14" />
+        <output id="radiusOutput" for="radiusSlider">14px</output>
+      </label>
+      <label class="speed-control" title="Higher = a short drag launches harder">
+        Flick power
+        <input type="range" id="sensitivitySlider" min="0.5" max="3" step="0.25" value="1.5" />
+        <output id="sensitivityOutput" for="sensitivitySlider">1.50×</output>
+      </label>
+    </div>
+
+    <div class="control-group toggles">
+      <label><input type="checkbox" id="trailToggle" checked /> Trail</label>
+      <label><input type="checkbox" id="particlesToggle" checked /> Particles</label>
+      <label><input type="checkbox" id="coordsToggle" checked /> Show coordinates</label>
+      <label><input type="checkbox" id="debugToggle" /> Debug mode</label>
+    </div>
+
+    <p class="control-bar-note" id="controlsNote">
+      Drag the ball and release to flick it · Space = pause · R = reset · L = launch · D = debug
+    </p>
+  </footer>
+
+  <!-- Scripts in dependency order; app.js last (see Part 01 notes). -->
+  <script src="js/physics.js"></script>
+  <script src="js/window-manager.js"></script>
+  <script src="js/communication.js"></script>
+  <script src="js/portal.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
